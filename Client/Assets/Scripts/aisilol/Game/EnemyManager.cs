@@ -26,7 +26,8 @@ namespace aisilol.Game
         private const int JobBatchCount = 64;
         private const float FpsSmoothingTime = 0.5f;    // 평균 FPS 계산에 반영하는 시간(초). 순간적인 끊김으로 생성이 멈추지 않도록 완만하게
         private const float SeparationSpeed = 1;        // 완전히 겹쳤을 때 서로 밀어내는 속도(m/s)
-        private const int MaxSeparationNeighbors = 16;  // 밀집 지역에서 Enemy 1개당 확인하는 이웃 수 제한
+        // 밀집 지역에서 셀 1개당 확인하는 이웃 수 제한. 전체 수로 제한하면 먼저 방문하는 셀(-X, -Z 쪽)만 반영되어 +X, +Z 쪽으로 밀려남
+        private const int MaxSeparationNeighborsPerCell = 4;
         internal const float HitFlashDuration = 0.1f;   // 피격 후 색이 바뀌어 보이는 시간(초)
 
         // 렌더링 그룹. 피격 중인 Enemy는 같은 Mesh에 피격 색 Material로 렌더링
@@ -566,8 +567,19 @@ namespace aisilol.Game
                     radius = separationRadius,
                 };
 
+                // 셀마다 이웃 수를 따로 제한해 모든 방향의 이웃이 고르게 반영되도록 함
                 var extent = new float2(separationRadius);
-                SpatialGrid.Query(grid, inverseCellSize, position.xz - extent, position.xz + extent, ref separation);
+                var minCell = SpatialGrid.CellOf(position.xz - extent, inverseCellSize);
+                var maxCell = SpatialGrid.CellOf(position.xz + extent, inverseCellSize);
+                for (var x = minCell.x; x <= maxCell.x; ++x)
+                {
+                    for (var y = minCell.y; y <= maxCell.y; ++y)
+                    {
+                        separation.neighbors = 0;
+                        SpatialGrid.VisitCell(grid, new int2(x, y), ref separation);
+                    }
+                }
+
                 position.xz += move + separation.push * (SeparationSpeed * deltaTime);
                 nextPositions[index] = position;
                 matrices[index] = float4x4.TRS(position, rotation, scale);
@@ -586,7 +598,7 @@ namespace aisilol.Game
             public float2 center;
             public float radius;
             public float2 push;
-            private int _neighbors;
+            public int neighbors;   // 현재 셀에서 반영한 이웃 수
 
             public bool Visit(int index)
             {
@@ -609,7 +621,7 @@ namespace aisilol.Game
                     push += offset / distance * (1 - distance / radius);
                 }
 
-                return ++_neighbors < MaxSeparationNeighbors;
+                return ++neighbors < MaxSeparationNeighborsPerCell;
             }
         }
 
