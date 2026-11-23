@@ -12,7 +12,7 @@
 
 <!-- <img src="docs/images/gameplay.gif" width="720" alt="Gameplay"> -->
 
-- Unity 6000.6.7f1, URP, Input System
+- Unity 6000.6, URP, Input System
 - 다운로드: [Releases](https://github.com/lolisia/portfolio-01/releases/latest) (Windows x64)
 
 ## 구현
@@ -87,7 +87,7 @@ flowchart LR
 
 ## 실행
 
-`Client` 폴더를 Unity 6000.6.7f1로 열고 `Assets/Scenes/GameScene.unity` 실행.
+`Client` 폴더를 Unity 6000.6로 열고 `Assets/Scenes/GameScene.unity` 실행.
 
 | 입력 | 키 |
 | --- | --- |
